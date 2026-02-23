@@ -1,0 +1,109 @@
+================================================================================
+  DRONE FLIGHT CONTROLLER - 回路図 (Wiring Diagram)
+  Arduino Pro Mini 5V/16MHz + MPU6050 + 4x ESC + HC-05 Bluetooth
+================================================================================
+
+  電源系統 (Power System)
+  ─────────────────────────────────────────────────────────────
+  LiPo Battery (3S 11.1V)
+       │
+       ├──────────────────────────────────┐
+       │                                  │
+   [5V BEC (ESC内蔵 or 外付け)]     [ESC x4 電源入力]
+       │                                  │
+       ├─→ Arduino Pro Mini VCC      [モーター x4]
+       ├─→ MPU6050 VCC
+       └─→ HC-05 VCC
+
+
+  I2C接続: MPU6050 → Arduino Pro Mini
+  ─────────────────────────────────────────────────────────────
+
+    MPU6050                  Arduino Pro Mini (5V/16MHz)
+   ┌──────────┐             ┌──────────────────────┐
+   │ VCC  ────┼─────────────┤ VCC (5V)             │
+   │ GND  ────┼─────────────┤ GND                  │
+   │ SCL  ────┼──┬──────────┤ A5 (SCL)             │
+   │ SDA  ────┼──┼──┬───────┤ A4 (SDA)             │
+   │ INT  ────┼──┼──┼───────┤ D2 (INT0)            │
+   │ AD0  ────┼──┼──┼───┐   │                      │
+   └──────────┘  │  │   │   └──────────────────────┘
+                 │  │   │
+              [4.7kΩ pull-up to VCC on SCL & SDA]
+              AD0 → GND (I2C addr = 0x68)
+
+
+  ESC接続: Arduino PWM → ESC Signal
+  ─────────────────────────────────────────────────────────────
+
+       Arduino Pro Mini              ESC (Signal Wire)
+      ┌──────────────┐
+      │ D3  (PWM) ───┼────────────→ ESC #1 (Front-Left)   → Motor FL (CCW)
+      │ D5  (PWM) ───┼────────────→ ESC #2 (Front-Right)  → Motor FR (CW)
+      │ D6  (PWM) ───┼────────────→ ESC #3 (Rear-Left)    → Motor RL (CW)
+      │ D9  (PWM) ───┼────────────→ ESC #4 (Rear-Right)   → Motor RR (CCW)
+      │ GND ──────────┼────────────→ ESC GND (共通GND)
+      └──────────────┘
+
+      ※ ESC Signal = PWM 1000-2000μs (Servo互換)
+      ※ モーター回転方向: X配置
+         FL(CCW)  FR(CW)
+             ＼  ／
+              ＋
+             ／  ＼
+         RL(CW)   RR(CCW)
+
+
+  Bluetooth: HC-05 → Arduino (デバッグ用)
+  ─────────────────────────────────────────────────────────────
+
+    HC-05                    Arduino Pro Mini
+   ┌──────────┐             ┌──────────────────────┐
+   │ VCC  ────┼─────────────┤ VCC (5V)             │
+   │ GND  ────┼─────────────┤ GND                  │
+   │ TXD  ────┼─────────────┤ D10 (SoftwareSerial RX) │
+   │ RXD  ────┼──[1kΩ+2kΩ分圧]──┤ D11 (SoftwareSerial TX) │
+   └──────────┘             └──────────────────────┘
+
+   ※ HC-05 RXDは3.3Vロジック → 分圧回路必須
+      Arduino TX (5V) → 1kΩ → HC-05 RXD ← 2kΩ → GND
+      出力: 5V × 2kΩ/(1kΩ+2kΩ) ≈ 3.3V
+
+
+  ピンアサイン一覧 (Pin Assignment Summary)
+  ─────────────────────────────────────────────────────────────
+
+   Arduino Pin │ 機能           │ 接続先
+   ────────────┼────────────────┼─────────────────
+   A4 (SDA)    │ I2C Data       │ MPU6050 SDA
+   A5 (SCL)    │ I2C Clock      │ MPU6050 SCL
+   D2          │ External INT   │ MPU6050 INT
+   D3  (PWM)   │ ESC Signal     │ Motor FL (CCW)
+   D5  (PWM)   │ ESC Signal     │ Motor FR (CW)
+   D6  (PWM)   │ ESC Signal     │ Motor RL (CW)
+   D9  (PWM)   │ ESC Signal     │ Motor RR (CCW)
+   D10         │ SoftSerial RX  │ HC-05 TXD
+   D11         │ SoftSerial TX  │ HC-05 RXD (via divider)
+   D13         │ LED (Status)   │ Onboard LED
+   VCC         │ 5V Power       │ BEC output
+   GND         │ Ground         │ Common GND
+
+
+  部品リスト (BOM)
+  ─────────────────────────────────────────────────────────────
+
+   # │ 部品名                      │ 数量 │ 備考
+   ──┼─────────────────────────────┼──────┼──────────────
+   1 │ Arduino Pro Mini 5V/16MHz   │  1   │ ATmega328P
+   2 │ MPU6050 ブレイクアウトボード │  1   │ GY-521
+   3 │ ESC (10-20A)                │  4   │ BLHeli対応推奨
+   4 │ ブラシレスモーター           │  4   │ 1806/2204クラス
+   5 │ HC-05 Bluetoothモジュール   │  1   │ デバッグ用
+   6 │ LiPoバッテリー 3S 11.1V     │  1   │ 1300-1500mAh
+   7 │ プロペラ 5030/5045          │  4   │ CW x2, CCW x2
+   8 │ 4.7kΩ抵抗                   │  2   │ I2C pull-up
+   9 │ 1kΩ抵抗                     │  1   │ BT分圧回路
+  10 │ 2kΩ抵抗                     │  1   │ BT分圧回路
+  11 │ フレーム (250mm X配置)       │  1   │ 自作 or 市販
+
+================================================================================
